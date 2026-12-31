@@ -1,28 +1,77 @@
 "use client";
 
-import { BaseHit } from "instantsearch.js";
+import { BaseHit, Hit } from "instantsearch.js";
+import Link from "next/link";
 import React from "react";
 import { Highlight } from "react-instantsearch";
+import { WordSense } from "../lib/typesense";
 
-interface Sense {
-  glosses: string;
-}
+export const HitComponent: React.FC<{ hit: Hit<BaseHit> }> = ({ hit }) => {
+  const id = String(hit.id || "");
+  const displayWord = String(hit.canonical_form || hit.word || "");
+  const pos = hit.pos ? String(hit.pos) : null;
+  const ipa = Array.isArray(hit.ipa) && hit.ipa.length > 0 ? String(hit.ipa[0]) : null;
+  const roots = Array.isArray(hit.roots) ? (hit.roots as string[]) : [];
+  const senses = Array.isArray(hit.senses) ? (hit.senses as WordSense[]) : [];
+  const highlightAttribute = hit.canonical_form ? "canonical_form" : "word";
 
-export const HitComponent: React.FC<BaseHit> = ({ hit }) => {
   return (
-    <div className="border-b border-slate-200 dark:border-slate-700">
-      <div className="px-3 sm:px-4 py-4 sm:py-5">
-        <h2 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-slate-50 font-syriac mb-2 break-words">
-          <Highlight hit={hit} attribute="canonical_form" />
-        </h2>
-        <h3 className="text-sm sm:text-base font-semibold text-slate-600 dark:text-slate-400 font-syriac mb-3 break-words">
-          <Highlight hit={hit} attribute="canonical_phonetic" highlightedTagName="mark" />
-        </h3>
+    <Link
+      href={`/word/${encodeURIComponent(id)}`}
+      className="block border-b border-slate-200 dark:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 focus:outline-none focus:bg-slate-100 dark:focus:bg-slate-800 transition-colors"
+    >
+      <article className="px-4 py-4 sm:py-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
+          <h2
+            dir="rtl"
+            lang="syr"
+            className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-slate-50 font-syriac break-words"
+          >
+            {displayWord ? (
+              <Highlight hit={hit} attribute={highlightAttribute} />
+            ) : null}
+          </h2>
+          <div className="flex items-center gap-2">
+            {roots.length > 0 && (
+              <span
+                dir="rtl"
+                lang="syr"
+                className="text-xs px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 font-syriac"
+                title="Semitic root"
+              >
+                {roots[0]}
+              </span>
+            )}
+            {pos && (
+              <span className="text-xs font-medium uppercase tracking-wide px-2 py-0.5 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+                {pos}
+              </span>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-3">
+          {hit.canonical_phonetic ? (
+            <span className="font-semibold">
+              <Highlight
+                hit={hit}
+                attribute="canonical_phonetic"
+                highlightedTagName="mark"
+              />
+            </span>
+          ) : null}
+          {ipa && (
+            <span className="font-mono text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+              {ipa}
+            </span>
+          )}
+        </div>
+
         <ul className="list-disc list-inside space-y-1 text-sm sm:text-base">
-          {(hit.senses as Sense[]).map((_sense: Sense, index: number) => (
+          {senses.map((_sense, index) => (
             <li
               key={index}
-              className="text-slate-700 dark:text-slate-300 font-syriac break-words"
+              className="text-slate-700 dark:text-slate-300 break-words"
             >
               <Highlight
                 hit={hit}
@@ -32,7 +81,7 @@ export const HitComponent: React.FC<BaseHit> = ({ hit }) => {
             </li>
           ))}
         </ul>
-      </div>
-    </div>
+      </article>
+    </Link>
   );
 };
