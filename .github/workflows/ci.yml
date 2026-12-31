@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+jobs:
+  frontend:
+    name: Typecheck, Lint & Build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run lint
+      - run: npm run build
+        env:
+          NEXT_PUBLIC_TYPESENSE_URL: http://localhost:8108
+          NEXT_PUBLIC_TYPESENSE_API_KEY: ci-placeholder
+          NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME: assyrian_dictionary
+
+  python:
+    name: Python Scripts Sanity Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python3 -m py_compile \
+            scripts/AIITranslit.py \
+            scripts/typesense-helper.py \
+            scripts/refresh_kaikki.py \
+            scripts/scheduled_dictionary_refresh.py \
+            scripts/scheduled_uat.py \
+            tests/search_eval.py
+      - run: python3 scripts/AIITranslit.py

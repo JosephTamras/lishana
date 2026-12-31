@@ -1,0 +1,30 @@
+name: Feature / Grill-with-Docs Proposal
+description: Propose a significant feature, schema change, or new language/source
+labels: ["type:feature", "autonomy:needs-approval", "status:needs-grill"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / User value
+      description: Why does this matter for Lishana users?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed approach & options
+      description: Include trade-offs and a recommendation.
+    validations:
+      required: true
+  - type: textarea
+    id: questions
+    attributes:
+      label: Open design questions (for /grill-me)
+      description: Key decisions to resolve before writing code.
+  - type: textarea
+    id: docs
+    attributes:
+      label: Docs / ADRs to update
+      placeholder: |
+        - docs/GLOSSARY.md
+        - docs/adr/0004-...md

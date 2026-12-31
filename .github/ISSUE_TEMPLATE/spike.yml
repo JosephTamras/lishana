@@ -1,0 +1,17 @@
+name: Spike / Research
+description: Time-boxed investigation to inform a roadmap decision
+labels: ["type:spike", "status:backlog"]
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Research question
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Expected output / success criteria
+      placeholder: e.g., comparison table, accuracy score, licensing matrix, ADR recommendation
+    validations:
+      required: true

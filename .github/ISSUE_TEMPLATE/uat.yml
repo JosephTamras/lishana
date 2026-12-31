@@ -1,0 +1,23 @@
+name: UAT Finding
+description: Bug, UX friction, or server issue discovered during UAT
+labels: ["type:uat", "status:backlog"]
+body:
+  - type: textarea
+    id: finding
+    attributes:
+      label: Finding
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Autonomy / Risk
+      options:
+        - autonomy:auto (low risk)
+        - autonomy:needs-approval (high risk)
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Evidence (URL, query, logs, or screenshot)
