@@ -1,8 +1,11 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { COLLECTION_NAME, fetchWordById, getGlossList, WordEntry } from "../../lib/typesense";
+import { buildSearchUrl, getLastSearchUrl } from "../../lib/searchUrl";
+import { fetchWordById, getGlossList, WordEntry } from "../../lib/typesense";
+
+const noopSubscribe = () => () => {};
 
 export default function WordPage({
   params,
@@ -11,6 +14,11 @@ export default function WordPage({
 }) {
   const resolvedParams = React.use(params);
   const id = decodeURIComponent(resolvedParams.id);
+  const backHref = useSyncExternalStore(
+    noopSubscribe,
+    getLastSearchUrl,
+    () => "/"
+  );
 
   const [result, setResult] = useState<{
     id: string;
@@ -40,8 +48,8 @@ export default function WordPage({
 
   if (loading) {
     return (
-      <div className="flex justify-center items-start min-h-screen py-8 px-4 bg-white dark:bg-slate-950">
-        <div className="w-full max-w-2xl bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-6 animate-pulse space-y-4">
+      <div className="flex justify-center items-start min-h-dvh py-8 px-4 bg-white dark:bg-slate-950">
+        <div className="w-full max-w-2xl bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-6 animate-pulse space-y-4">
           <div className="h-10 w-40 bg-slate-200 dark:bg-slate-700 rounded" />
           <div className="h-5 w-28 bg-slate-200 dark:bg-slate-700 rounded" />
           <div className="h-4 w-full bg-slate-200 dark:bg-slate-700 rounded" />
@@ -53,14 +61,14 @@ export default function WordPage({
 
   if (!word) {
     return (
-      <div className="flex justify-center items-center min-h-screen py-12 px-4 bg-white dark:bg-slate-950 text-center">
+      <div className="flex justify-center items-center min-h-dvh py-12 px-4 bg-white dark:bg-slate-950 text-center">
         <div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-50 mb-4">
             Word not found
           </h2>
           <Link
-            href="/"
-            className="text-blue-600 dark:text-blue-400 hover:underline"
+            href={backHref}
+            className="inline-flex items-center justify-center min-h-[44px] px-4 py-2 rounded-lg text-blue-600 dark:text-blue-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:underline transition-colors touch-manipulation"
           >
             Back to search
           </Link>
@@ -72,18 +80,19 @@ export default function WordPage({
   const headword = word.canonical_form || word.word;
 
   return (
-    <div className="min-h-screen py-6 sm:py-8 px-4 bg-white dark:bg-slate-950">
-      <div className="max-w-2xl mx-auto">
-        <div className="mb-4 sm:mb-6">
+    <div className="min-h-dvh bg-white dark:bg-slate-950 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+      <nav className="sticky top-0 z-10 bg-white/90 dark:bg-slate-950/90 backdrop-blur border-b border-slate-100 dark:border-slate-800 px-4">
+        <div className="max-w-2xl mx-auto py-1.5 flex items-center justify-between">
           <Link
-            href="/"
-            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-2 text-sm sm:text-base py-2 px-2 -ml-2 active:bg-slate-100 dark:active:bg-slate-800 rounded transition-colors"
+            href={backHref}
+            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5 text-sm sm:text-base min-h-[44px] px-2 -ml-2 active:bg-slate-100 dark:active:bg-slate-800 rounded-lg transition-colors touch-manipulation"
           >
             <svg
               className="w-4 h-4 flex-shrink-0"
               fill="none"
               stroke="currentColor"
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -94,12 +103,24 @@ export default function WordPage({
             </svg>
             Back to search
           </Link>
+          <Link
+            href="/"
+            className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 inline-flex items-center gap-1 min-h-[44px] px-2 -mr-2 rounded-lg transition-colors touch-manipulation"
+            aria-label="Lishana home"
+          >
+            <span>Lishana</span>
+            <span dir="rtl" lang="syr" className="font-syriac">
+              ܠܫܢܐ
+            </span>
+          </Link>
         </div>
+      </nav>
 
-        <article className="bg-slate-50 dark:bg-slate-900 rounded-lg border border-slate-200 dark:border-slate-700 p-5 sm:p-6 space-y-6">
+      <div className="max-w-2xl mx-auto px-4 pt-4 sm:pt-6">
+        <article className="bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 sm:p-6 space-y-6">
           {/* Header */}
           <header>
-            <div className="flex flex-wrap items-baseline justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
               <h1
                 dir="rtl"
                 lang="syr"
@@ -107,7 +128,7 @@ export default function WordPage({
               >
                 {headword}
               </h1>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 {word.roots?.map((root) => (
                   <span
                     key={root}
@@ -129,7 +150,9 @@ export default function WordPage({
 
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-slate-600 dark:text-slate-400">
               {word.canonical_phonetic && (
-                <p className="text-lg font-medium">{word.canonical_phonetic}</p>
+                <p className="text-lg font-medium text-slate-800 dark:text-slate-200">
+                  {word.canonical_phonetic}
+                </p>
               )}
               {word.canonical_latin &&
                 word.canonical_latin !== word.canonical_phonetic && (
@@ -155,7 +178,7 @@ export default function WordPage({
                     return (
                       <div
                         key={index}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
                       >
                         {label && (
                           <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
@@ -192,7 +215,7 @@ export default function WordPage({
                       </span>
                     )}
                     {sense.examples && sense.examples.length > 0 && (
-                      <div className="mt-2 ml-5 space-y-2 border-l-2 border-slate-300 dark:border-slate-600 pl-3">
+                      <div className="mt-2 ml-4 sm:ml-5 space-y-2 border-l-2 border-slate-300 dark:border-slate-600 pl-3">
                         {sense.examples.map((ex, exIdx) => (
                           <div key={exIdx} className="text-sm space-y-0.5">
                             {ex.text && (
@@ -236,10 +259,10 @@ export default function WordPage({
                     {word.synonyms.map((syn) => (
                       <Link
                         key={syn}
-                        href={`/?${encodeURIComponent(COLLECTION_NAME)}%5Bquery%5D=${encodeURIComponent(syn)}`}
+                        href={buildSearchUrl(syn)}
                         dir="rtl"
                         lang="syr"
-                        className="px-2.5 py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-syriac text-sm text-blue-700 dark:text-blue-300 hover:underline"
+                        className="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-blue-50 dark:hover:bg-slate-700 active:bg-blue-100 dark:active:bg-slate-600 font-syriac text-base text-blue-700 dark:text-blue-300 hover:underline transition-colors touch-manipulation"
                       >
                         {syn}
                       </Link>
@@ -256,10 +279,10 @@ export default function WordPage({
                     {word.antonyms.map((ant) => (
                       <Link
                         key={ant}
-                        href={`/?${encodeURIComponent(COLLECTION_NAME)}%5Bquery%5D=${encodeURIComponent(ant)}`}
+                        href={buildSearchUrl(ant)}
                         dir="rtl"
                         lang="syr"
-                        className="px-2.5 py-1 rounded bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 font-syriac text-sm text-rose-700 dark:text-rose-300 hover:underline"
+                        className="inline-flex items-center justify-center min-h-[44px] px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 hover:bg-rose-50 dark:hover:bg-slate-700 active:bg-rose-100 dark:active:bg-slate-600 font-syriac text-base text-rose-700 dark:text-rose-300 hover:underline transition-colors touch-manipulation"
                       >
                         {ant}
                       </Link>
@@ -292,7 +315,7 @@ export default function WordPage({
                 {word.forms.map((form, index) => (
                   <div
                     key={index}
-                    className="p-3 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700"
+                    className="p-3 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700"
                   >
                     <p
                       dir="rtl"
@@ -324,10 +347,10 @@ export default function WordPage({
 
           {/* Raw Data */}
           <details className="text-xs sm:text-sm">
-            <summary className="cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 py-2">
+            <summary className="cursor-pointer text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 py-2 min-h-[44px] flex items-center">
               More Information
             </summary>
-            <pre className="mt-3 p-3 bg-white dark:bg-slate-800 rounded border border-slate-200 dark:border-slate-700 overflow-auto text-xs max-w-full">
+            <pre className="mt-2 p-3 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700 overflow-auto text-xs max-w-full">
               {JSON.stringify(word, null, 2)}
             </pre>
           </details>

@@ -4,6 +4,7 @@ import { BaseHit, Hit } from "instantsearch.js";
 import Link from "next/link";
 import React from "react";
 import { Highlight } from "react-instantsearch";
+import { saveLastSearchUrl } from "../lib/searchUrl";
 import { WordSense } from "../lib/typesense";
 
 export const HitComponent: React.FC<{ hit: Hit<BaseHit> }> = ({ hit }) => {
@@ -15,12 +16,19 @@ export const HitComponent: React.FC<{ hit: Hit<BaseHit> }> = ({ hit }) => {
   const senses = Array.isArray(hit.senses) ? (hit.senses as WordSense[]) : [];
   const highlightAttribute = hit.canonical_form ? "canonical_form" : "word";
 
+  const handleSelect = () => {
+    if (typeof window !== "undefined") {
+      saveLastSearchUrl(`${window.location.pathname}${window.location.search}`);
+    }
+  };
+
   return (
     <Link
       href={`/word/${encodeURIComponent(id)}`}
-      className="block border-b border-slate-200 dark:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 focus:outline-none focus:bg-slate-100 dark:focus:bg-slate-800 transition-colors"
+      onClick={handleSelect}
+      className="block border-b last:border-b-0 border-slate-200 dark:border-slate-700 hover:bg-slate-100/80 dark:hover:bg-slate-800/70 active:bg-slate-100 dark:active:bg-slate-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500 transition-colors touch-manipulation"
     >
-      <article className="px-4 py-4 sm:py-5">
+      <article className="px-4 py-4 sm:px-5 sm:py-5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 mb-1">
           <h2
             dir="rtl"
@@ -31,7 +39,7 @@ export const HitComponent: React.FC<{ hit: Hit<BaseHit> }> = ({ hit }) => {
               <Highlight hit={hit} attribute={highlightAttribute} />
             ) : null}
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5">
             {roots.length > 0 && (
               <span
                 dir="rtl"
@@ -50,9 +58,9 @@ export const HitComponent: React.FC<{ hit: Hit<BaseHit> }> = ({ hit }) => {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-3">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm sm:text-base text-slate-600 dark:text-slate-400 mb-2.5">
           {hit.canonical_phonetic ? (
-            <span className="font-semibold">
+            <span className="font-semibold text-slate-700 dark:text-slate-300">
               <Highlight
                 hit={hit}
                 attribute="canonical_phonetic"
