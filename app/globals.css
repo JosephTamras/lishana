@@ -50,15 +50,12 @@ mark {
   color: #000;
 }
 
-/* Touch-friendly interactive elements */
-@supports (--webkit-touch-callout: none) {
+/* Touch-friendly interactive elements (kept in @layer base so utilities override) */
+@layer base {
   button,
   a,
   [role="button"] {
     min-height: 44px;
-    min-width: 44px;
-    display: inline-flex;
-    align-items: center;
   }
 }
 

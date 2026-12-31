@@ -10,47 +10,46 @@ test.describe('Search Functionality', () => {
     await expect(searchInput).toBeVisible();
   });
 
-  test('should search and display results', async ({ page }) => {
+  test('should search in English and display linked results', async ({ page }) => {
     const searchInput = page.locator('input[placeholder*="Search"]');
-    
-    // Type in search box
     await searchInput.fill('dog');
-    
-    // Wait for results
-    await page.waitForLoadState('networkidle');
-    
-    // Check if results are displayed
+
     const results = page.locator('a[href*="/word/"]');
-    await expect(results.first()).toBeVisible();
+    await expect(results.first()).toBeVisible({ timeout: 10000 });
+    await expect(results.first()).toContainText('kalba');
+  });
+
+  test('should search in unvocalized Syriac and find vocalized entry', async ({ page }) => {
+    const searchInput = page.locator('input[placeholder*="Search"]');
+    await searchInput.fill('ܟܠܒܐ');
+
+    const results = page.locator('a[href*="/word/"]');
+    await expect(results.first()).toBeVisible({ timeout: 10000 });
+    await expect(page.locator('a[href*="/word/"]', { hasText: 'kalba' }).first()).toBeVisible({ timeout: 10000 });
   });
 
   test('should clear search and show empty state', async ({ page }) => {
     const searchInput = page.locator('input[placeholder*="Search"]');
-    
-    // Search for something
-    await searchInput.fill('test');
-    await page.waitForLoadState('networkidle');
-    
-    // Clear search
+    await searchInput.fill('dog');
+    await expect(page.locator('a[href*="/word/"]').first()).toBeVisible({ timeout: 10000 });
+
     await searchInput.clear();
-    
-    // Verify empty state message
-    const emptyMessage = page.locator('text=Start typing to search');
-    await expect(emptyMessage).toBeVisible();
+    await expect(page.locator('text=Start typing to search')).toBeVisible();
   });
 
-  test('should navigate to word detail when clicked', async ({ page }) => {
+  test('should navigate to word detail page and load entry', async ({ page }) => {
     const searchInput = page.locator('input[placeholder*="Search"]');
-    
-    // Search for a word
-    await searchInput.fill('word');
-    await page.waitForLoadState('networkidle');
-    
-    // Click first result
+    await searchInput.fill('peace');
+
     const firstResult = page.locator('a[href*="/word/"]').first();
-    await firstResult.click();
-    
-    // Verify navigation to word page
-    await expect(page).toHaveURL(/\/word\/\d+/);
+    await expect(firstResult).toBeVisible({ timeout: 10000 });
+    await expect(firstResult).toContainText('shlama');
+    const href = await firstResult.getAttribute('href');
+    expect(href).toMatch(/^\/word\/[a-zA-Z0-9]+$/);
+    await firstResult.evaluate((el) => (el as HTMLAnchorElement).click());
+
+    await expect(page).toHaveURL(/\/word\/[a-zA-Z0-9]+/);
+    await expect(page.locator('h1')).toContainText('ܫܠܵܡܵܐ', { timeout: 10000 });
+    await expect(page.locator('h2', { hasText: 'Definitions' })).toBeVisible({ timeout: 10000 });
   });
 });
