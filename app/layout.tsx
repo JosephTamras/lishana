@@ -41,7 +41,7 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} ${notoSansSyriacEastern.variable} antialiased bg-white text-slate-900 transition-colors min-h-screen`}
+        className={`${geistSans.variable} ${geistMono.variable} ${notoSansSyriacEastern.variable} font-sans antialiased bg-white dark:bg-slate-950 text-slate-900 dark:text-slate-50 transition-colors min-h-dvh`}
       >
         <LayoutWrapper>{children}</LayoutWrapper>
       </body>
