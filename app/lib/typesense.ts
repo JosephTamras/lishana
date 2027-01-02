@@ -47,6 +47,7 @@ export interface WordEntry {
   canonical_phonetic?: string;
   canonical_latin?: string;
   senses: WordSense[];
+  senses_count?: number;
   forms?: WordForm[];
   sounds?: WordSound[];
   ipa?: string[];
