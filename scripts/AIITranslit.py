@@ -112,14 +112,14 @@ def AIITranslit(aiiText):
     ttNextKeysCapture = f"([{''.join(ttNext.keys())}])"
 
     phoneticReplacements = {
-        # 'ṭ': 't',
+        'ṭ': 't',
         'ṣ': 's',
         'š': 'sh',
         'ḥ': 'kh',
         'ž': 'zh',
-        'ḇ': 'v',
+        'ḇ': 'w',
         'ṯ': 'th',
-        'ḏ': 'd',
+        'ḏ': 'dh',
         'ḵ': 'kh',
         'ḡ': 'gh',
         'ē': 'e',  # 'eh' sound
@@ -132,7 +132,7 @@ def AIITranslit(aiiText):
     phoneticReplacementsKeysCapture = f"([{''.join(phoneticReplacements.keys())}])"
 
     glides = f"{ALAPH}{YUDH}{WAW}"
-    consonantsMinusGlides = f"{ttValues}čjžfḇṯḏḵḡ"
+    consonantsMinusGlides = f"{ttValues}čjžfvḇṯḏḵḡ"
     lettersCapture = f"([{glides}{consonantsMinusGlides}])"
     lettersNonCapture = f"(?:[{glides}{consonantsMinusGlides}])"
     consonantsWawYudhCapture = f"([{WAW}{YUDH}{consonantsMinusGlides}])"
@@ -279,6 +279,7 @@ def AIITranslit(aiiText):
     text = re.sub(pattern, repl, text)
 
     # text.replaceAll(`ܟ${COMBINING_TILDE_BELOW}`, 'č')
+    text = text.replace(f"ܙ{COMBINING_TILDE_BELOW}", 'ž')
     text = text.replace(f"ܟ{COMBINING_TILDE_BELOW}", 'č')
     text = text.replace(f"ܓ{COMBINING_TILDE_BELOW}", 'j')
     text = text.replace(f"ܫ{COMBINING_TILDE_BELOW}", 'ž')
@@ -288,6 +289,7 @@ def AIITranslit(aiiText):
     text = text.replace(f"ܫ{COMBINING_TILDE_ABOVE}", 'ž')
 
     text = text.replace(f"ܦ{COMBINING_BREVE_BELOW}", 'f')
+    text = text.replace(f"ܒ{COMBINING_BREVE_BELOW}", 'v')
 
     text = text.replace(f"ܦ{QUSHSHAYA}", 'p')
     text = text.replace(f"ܒ{QUSHSHAYA}", 'b')
@@ -358,7 +360,11 @@ def AIITranslit(aiiText):
     text = re.sub(pattern, '', text)
 
     # doubling consonants
-    pattern = f"([{ZLAMA_HORIZONTAL}{PTHAHA}]){lettersCapture}{diacriticVowelsCapture}"
+    # Also match o/u/⚹ (WAW+RWAHA, WAW+HBASA, YUDH+HBASA replaced above).
+    # Pre-vowel u-doubling (e.g. ܚܘܼܒܵܐ vs ܫܘܼܩܵܐ) is intentionally omitted:
+    # Syriac ܘܼ is ambiguous (/u/ vs /uː/) and unconditional u-doubling
+    # regresses Standard CER (4.95% -> 5.42%, -121 exact matches).
+    pattern = f"([{ZLAMA_HORIZONTAL}{PTHAHA}]){lettersCapture}([{diacriticVowels}ou⚹])"
     repl = r"\1\2\2\3"
     text = re.sub(pattern, repl, text)
 
@@ -408,9 +414,9 @@ def AIITranslit(aiiText):
     text = text.replace(f"#{ALAPH}{ZLAMA_ANGULAR}{YUDH}", "#ē")
     text = text.replace(f"#{ALAPH}{YUDH}", "#ī")
 
-    pattern = f"#{YUDH}{lettersCapture}"
-    repl = "#\\1"
-    text = re.sub(pattern, repl, text)
+    # Note: word-initial ܝ before consonants is preserved (audited against Kaikki:
+    # 8/10 affected entries are nouns/adjectives pronounced [jə...], e.g. ܝܗܘܼܕ݂ܵܝܵܐ -> yhuḏāyā,
+    # ܝܕ݂ܵܥܬܵܐ -> yḏāʿtā, ܝܠܝܼܕ݂ܵܐ -> ylīḏā; only 2 are ܝܒ݂ܝܼܫ- verbs [wiːš-]).
 
     text = text.replace(f"{PTHAHA}{ALAPH}#", "a#")
     text = text.replace(f"{ZLAMA_ANGULAR}{ALAPH}#", "ē#")
@@ -433,8 +439,11 @@ def AIITranslit(aiiText):
 
     text = re.sub(ttNextKeysCapture, _ttNext_replace, text)
 
-    # ([ēīā])GLOTTAL_STOP([lettersCapture]) => $1$2
-    pattern = f"([ēīā]){GLOTTAL_STOP}{lettersCapture}"
+    # ([īā])GLOTTAL_STOP([lettersCapture]) => $1$2
+    # Preserve medial ʾ after ē (58 wins / 20 losses on Standard Kaikki IPA, e.g.
+    # ܚܹܐܪܘܼܬ݂ܵܐ -> ḥēʾruṯā, ܟܹܐܦܵܐ -> kēʾpā, ܥܹܐܕ݂ܵܐ -> ʿēʾḏā), while still stripping
+    # silent mater lectionis ܐ after ā/ī (e.g. ܕܵܐܟ݂ܝܼ -> dāḵī, ܥܝܼܪܵܐܩ -> ʿīrāq).
+    pattern = f"([īā]){GLOTTAL_STOP}{lettersCapture}"
     repl = r"\1\2"
     text = re.sub(pattern, repl, text)
 
@@ -458,9 +467,9 @@ def AIITranslit(aiiText):
     repl = r"u\1"
     text = re.sub(pattern, repl, text)
 
-    # remove consecutive duplicate characters for certain set
-    # ([ʿʾāšyḥhčžj])\1+ => \1
-    pattern = r"([ʿʾāšyḥhčžj])\1+"
+    # remove consecutive duplicate characters only for non-geminating glottal/pharyngeal/long vowel
+    # (preserving real geminates such as šš, yy, ḥḥ, hh, čč, žž, jj)
+    pattern = r"([ʿʾā])\1+"
     repl = r"\1"
     text = re.sub(pattern, repl, text)
 
@@ -473,8 +482,9 @@ def AIITranslit(aiiText):
     # We keep a separate copy for phonetic transformations
     phoneticText = text
 
-    # remove all # from the final "latin" form
+    # remove all # and internal enclitic copula sentinel ì from the final "latin" form
     text = text.replace('#', '')
+    text = text.replace('ì', 'i')
 
     # -----------------------------------------
     # 4. Additional phonetic transformations

@@ -55,7 +55,7 @@ class TestCoreConsonantsAndVowels(unittest.TestCase):
     def test_zlama_angular_e_and_word_final_eh(self) -> None:
         res = AIITranslit("ܩܵܕ݂ܹܡ")
         self.assertEqual(res["latin"], "qāḏēm")
-        self.assertEqual(res["phonetic"], "qadem")
+        self.assertEqual(res["phonetic"], "qadhem")
         # Word-final ē -> eh in phonetic mode
         self.assertEqual(AIITranslit("ܙܹܠ݇ܝ")["latin"], "zē")
         self.assertEqual(AIITranslit("ܙܹܠ݇ܝ")["phonetic"], "zeh")
@@ -71,7 +71,7 @@ class TestCoreConsonantsAndVowels(unittest.TestCase):
     def test_emphatic_s_mapped_in_phonetic(self) -> None:
         res = AIITranslit("ܚܒ݂ܵܨܵܐ")
         self.assertEqual(res["latin"], "ḥḇāṣā")
-        self.assertEqual(res["phonetic"], "khvasa")
+        self.assertEqual(res["phonetic"], "khwasa")
 
 
 class TestBegadkepatAndGemination(unittest.TestCase):
@@ -98,11 +98,11 @@ class TestBegadkepatAndGemination(unittest.TestCase):
         self.assertEqual(res["latin"], "ʿrutā")
         self.assertEqual(res["phonetic"], "`ruta")
 
-    def test_intervocalic_b_rukkakha_current_behavior(self) -> None:
-        # Current behavior: latin preserves ḇ, phonetic emits v (Urmian).
+    def test_intervocalic_b_rukkakha_standard_phonetic_w(self) -> None:
+        # Standard Assyrian: latin preserves ḇ, phonetic emits w (consistent with L452).
         res = AIITranslit("ܟܲܠܵܒ݂ܵܐ")
         self.assertEqual(res["latin"], "kallāḇā")
-        self.assertEqual(res["phonetic"], "kallava")
+        self.assertEqual(res["phonetic"], "kallawa")
 
     def test_qushshaya_hard_stops(self) -> None:
         # Vowel followed by QUSHSHAYA is reordered by fixes before consonant mapping.
@@ -142,7 +142,8 @@ class TestGarshuniAndDiacritics(unittest.TestCase):
 
     def test_tatweel_and_seyame_stripped(self) -> None:
         self.assertEqual(AIITranslit("ܟܲܠـܒܵܐ")["latin"], "kalbā")
-        self.assertEqual(AIITranslit("ܒܹܝܬ݂ ܡܲܝ̈ܵܐ")["latin"], "bēṯ mayā")
+        # Preserves geminate yy in Standard [beːθ‿majjɑː] (fixed by narrowing L463).
+        self.assertEqual(AIITranslit("ܒܹܝܬ݂ ܡܲܝ̈ܵܐ")["latin"], "bēṯ mayyā")
 
     def test_punctuation_transposition(self) -> None:
         res = AIITranslit("ܫܠܵܡܵܐ؟")
@@ -187,59 +188,64 @@ class TestPrefixesSpecialCasesAndPhrases(unittest.TestCase):
 class TestKnownBugsFromSpikeS3(unittest.TestCase):
     """Unambiguous bugs documented in docs/spikes/S3-aiitranslit-ipa-accuracy.md."""
 
-    @unittest.expectedFailure
     def test_loanword_beth_breve_below_should_map_to_v(self) -> None:
-        # U+0712 U+032E (ܒ̮) currently leaks combining breve below into output.
+        # U+0712 U+032E (ܒ̮) maps to loanword /v/.
         res = AIITranslit("ܡܘܿܠܕܘܿܒ̮ܵܐ")
         self.assertNotIn("\u032e", res["latin"])
         self.assertNotIn("\u032e", res["phonetic"])
+        self.assertEqual(res["latin"], "moldovā")
         self.assertEqual(res["phonetic"], "moldova")
 
-    @unittest.expectedFailure
     def test_garshuni_zain_tilde_below_should_map_to_zh(self) -> None:
-        # U+0719 U+0330 (ܙ̰) currently leaks combining tilde below into output.
+        # U+0719 U+0330 (ܙ̰) maps to Garshuni /ž/.
         res = AIITranslit("ܐܘܼܪܡܝܼܙ̰ܢܵܝܵܐ")
         self.assertNotIn("\u0330", res["latin"])
         self.assertIn("ž", res["latin"])
         self.assertIn("zh", res["phonetic"])
 
-    @unittest.expectedFailure
     def test_emphatic_t_should_be_mapped_in_phonetic(self) -> None:
-        # Line 115 comments out `'ṭ': 't'` while line 116 maps `'ṣ': 's'`.
+        # 'ṭ': 't' matches 'ṣ': 's' for consistent ASCII-friendly phonetic output.
         res = AIITranslit("ܝܲܫܛܵܐ")
         self.assertNotIn("ṭ", res["phonetic"])
         self.assertEqual(res["phonetic"], "yashta")
 
-    @unittest.expectedFailure
     def test_enclitic_copula_should_not_leak_grave_i_in_latin(self) -> None:
-        # Lines 170-181 emit internal sentinel 'ì', stripped only from phonetic.
+        # Internal sentinel 'ì' is replaced with 'i' in latin and '-' in phonetic.
         res = AIITranslit("ܫܸܡܫܵܐ ܝܠܵܗ̇")
         self.assertNotIn("ì", res["latin"])
+        self.assertEqual(res["latin"], "šimšā ilāh")
+        self.assertEqual(res["phonetic"], "shimsha-lah")
 
-    @unittest.expectedFailure
     def test_gemination_should_not_collapse_double_shin(self) -> None:
-        # Line 463 collapses doubled šš -> š (Standard IPA: [xaʃʃɑː]).
+        # L463 no longer collapses genuine geminates (šš, yy, ḥḥ, hh, čč, žž, jj).
         self.assertEqual(AIITranslit("ܚܲܫܵܐ")["latin"], "ḥaššā")
+        self.assertEqual(AIITranslit("ܕܲܝܵܢܵܐ")["latin"], "dayyānā")
+        self.assertEqual(AIITranslit("ܒܲܗܘܼܪܵܐ")["latin"], "bahhurā")
 
-    @unittest.expectedFailure
     def test_gemination_before_o_should_fire(self) -> None:
-        # Line 325 rewrites WAW+RWAHA -> 'o' before line 361's doubling regex.
+        # L361 now matches o/u/⚹ (replaced before L361 from WAW+RWAHA, WAW+HBASA, YUDH+HBASA).
         self.assertEqual(AIITranslit("ܣܲܠܘܿܦܝܼܬ݂ܵܐ")["latin"], "sallopīṯā")
+        self.assertEqual(AIITranslit("ܦܲܛܝܼܚܵܐ")["latin"], "paṭṭīḥā")
+        self.assertEqual(AIITranslit("ܚܸܛܝܼܬ݂ܵܐ")["latin"], "ḥiṭṭīṯā")
 
-    @unittest.expectedFailure
     def test_medial_alaph_after_e_should_be_preserved(self) -> None:
-        # Line 437 deletes medial glottal stop after ē/ī/ā (Standard IPA: [xeːʔruːθɑː]).
+        # L437 now strips silent mater lectionis ʾ only after ī/ā, preserving phonemic [eːʔ].
         self.assertEqual(AIITranslit("ܚܹܐܪܘܼܬ݂ܵܐ")["latin"], "ḥēʾruṯā")
+        self.assertEqual(AIITranslit("ܟܹܐܦܵܐ")["latin"], "kēʾpā")
+        self.assertEqual(AIITranslit("ܕܵܐܟ݂ܝܼ")["latin"], "dāḵī")
 
-    @unittest.expectedFailure
-    def test_demonstrative_hay_should_keep_initial_h(self) -> None:
-        # Line 159 maps `ܗ̇ܝ#` -> `aya#` (Standard IPA: [hɑjː]).
-        self.assertEqual(AIITranslit("ܗ̇ܝ")["latin"], "hay")
+    def test_demonstrative_aya_matches_kaikki_standard_ipa(self) -> None:
+        # Audited against Kaikki: ܗ̇ܝ is [ʔajaː] / [hɑjː], ܕܗ̇ܝ is [dəajaː]
+        # (romanization "d-aya"), and parallel ܗ̇ܘ is [ʔawaː] ("awa"). Changing
+        # line 159 to hay/haya worsens Standard CER, so aya is kept intentionally.
+        self.assertEqual(AIITranslit("ܗ̇ܝ")["latin"], "aya")
+        self.assertEqual(AIITranslit("ܕܗ̇ܝ")["latin"], "d-aya")
+        self.assertEqual(AIITranslit("ܗ̇ܘ")["latin"], "awa")
 
-    @unittest.expectedFailure
     def test_initial_yudh_before_consonant_preserved(self) -> None:
-        # Line 411 strips word-initial ܝ before consonants (Standard IPA: [jəhuːðaːjaː]).
+        # Initial ܝ before consonants is preserved (8/10 Kaikki entries are [jə...]).
         self.assertEqual(AIITranslit("ܝܗܘܼܕ݂ܵܝܵܐ")["latin"], "yhuḏāyā")
+        self.assertEqual(AIITranslit("ܝܕ݂ܵܥܬܵܐ")["latin"], "yḏāʿtā")
 
 
 if __name__ == "__main__":

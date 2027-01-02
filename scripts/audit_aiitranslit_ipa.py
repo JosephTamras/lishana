@@ -200,6 +200,7 @@ def normalize_phonetic(ph: str, tier: int = 2) -> str:
     s = s.replace("zh", "ž")
     s = s.replace("ch", "č")
     s = s.replace("th", "ṯ")
+    s = s.replace("dh", "ḏ")
     s = s.replace("kh", "x")
     s = s.replace("gh", "ḡ")
     s = s.replace("ee", "i")
