@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { DialectPronunciation } from "../../components/DialectPronunciation";
 import { ParadigmTables } from "../../components/ParadigmTables";
 import { RelatedRootWords } from "../../components/RelatedRootWords";
 import { SavedWordsLink } from "../../components/SavedWordsLink";
@@ -194,38 +195,7 @@ export default function WordPage({
           </header>
 
           {/* Pronunciation / IPA */}
-          {word.sounds && word.sounds.some((s) => s.ipa) && (
-            <section>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-2">
-                Pronunciation
-              </h2>
-              <div className="flex flex-wrap gap-2">
-                {word.sounds
-                  .filter((s) => s.ipa)
-                  .map((sound, index) => {
-                    const label = [
-                      ...(sound.tags || []),
-                      ...(sound.note ? [sound.note] : []),
-                    ].join(", ");
-                    return (
-                      <div
-                        key={index}
-                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-sm"
-                      >
-                        {label && (
-                          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                            {label}
-                          </span>
-                        )}
-                        <span className="font-mono text-slate-900 dark:text-slate-100">
-                          {sound.ipa}
-                        </span>
-                      </div>
-                    );
-                  })}
-              </div>
-            </section>
-          )}
+          <DialectPronunciation sounds={word.sounds} />
 
           {/* Definitions & Examples */}
           <section>
