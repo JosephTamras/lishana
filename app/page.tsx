@@ -2,14 +2,25 @@
 
 import React, { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
-import { Configure, InstantSearch, useInstantSearch, useSearchBox } from "react-instantsearch";
+import {
+  Configure,
+  InstantSearch,
+  useInstantSearch,
+  useSearchBox,
+} from "react-instantsearch";
+import { FilterChips } from "./components/FilterChips";
 import { SavedWordsLink } from "./components/SavedWordsLink";
 import { SearchBox } from "./components/SearchBox";
 import { SearchResults } from "./components/SearchResults";
 import {
   buildSearchUrl,
+  filtersToRefinementList,
+  hasActiveFilters,
+  readFiltersFromSearchParams,
   readQueryFromSearchParams,
+  refinementListToFilters,
   saveLastSearchUrl,
+  SearchFilters,
 } from "./lib/searchUrl";
 import { COLLECTION_NAME, searchClient } from "./lib/typesense";
 
@@ -23,62 +34,116 @@ const EXAMPLE_QUERIES = [
 
 interface HomeLayoutProps {
   urlQuery: string;
+  urlFilters: SearchFilters;
 }
 
-const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
+const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery, urlFilters }) => {
   const { refine } = useSearchBox();
-  const { indexUiState } = useInstantSearch();
+  const { indexUiState, setIndexUiState } = useInstantSearch();
   const activeQuery = (indexUiState.query || "").trim();
+  const activeFilters = useMemo(
+    () => refinementListToFilters(indexUiState.refinementList),
+    [indexUiState.refinementList]
+  );
   const hasQuery = activeQuery.length > 0;
+  const hasFilters = hasActiveFilters(activeFilters);
+  const isSearching = hasQuery || hasFilters;
 
-  // Track the last query synced with the browser URL to prevent feedback loops
-  // while still honoring external URL changes (synonym links, Back button).
-  const lastSyncedUrlQueryRef = useRef(urlQuery);
+  const externalUrl = buildSearchUrl(urlQuery, urlFilters);
+  const currentUrl = buildSearchUrl(activeQuery, activeFilters);
 
+  // Track the last URL written locally, last currentUrl observed, and last external URL
+  // to prevent feedback loops while still honoring Back/Forward and synonym/antonym links.
+  const lastWrittenUrlRef = useRef(externalUrl);
+  const lastObservedExternalUrlRef = useRef(externalUrl);
+  const prevCurrentUrlRef = useRef(currentUrl);
+
+  // Save initial URL for Back to search even before any user interaction.
   useEffect(() => {
-    saveLastSearchUrl(buildSearchUrl(urlQuery));
-  }, [urlQuery]);
+    saveLastSearchUrl(externalUrl);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
+  // Sync external URL changes (synonym links, Back/Forward) into InstantSearch.
   useEffect(() => {
-    if (urlQuery !== lastSyncedUrlQueryRef.current) {
-      lastSyncedUrlQueryRef.current = urlQuery;
-      refine(urlQuery);
+    if (externalUrl === lastObservedExternalUrlRef.current) {
+      return;
     }
-  }, [urlQuery, refine]);
+    lastObservedExternalUrlRef.current = externalUrl;
+    if (externalUrl === lastWrittenUrlRef.current) {
+      return;
+    }
+    lastWrittenUrlRef.current = externalUrl;
+    prevCurrentUrlRef.current = externalUrl;
+    saveLastSearchUrl(externalUrl);
+    const nextRefinements = filtersToRefinementList(urlFilters);
+    setIndexUiState((prev) => ({
+      ...prev,
+      query: urlQuery,
+      refinementList:
+        Object.keys(nextRefinements).length > 0 ? nextRefinements : undefined,
+      page: 0,
+    }));
+  }, [externalUrl, urlQuery, urlFilters, setIndexUiState]);
+
+  // Sync InstantSearch query/refinement changes back to the URL so Back to search
+  // and shareable links preserve active POS, topic, and category chips.
+  useEffect(() => {
+    if (currentUrl === prevCurrentUrlRef.current) {
+      return;
+    }
+    prevCurrentUrlRef.current = currentUrl;
+    lastWrittenUrlRef.current = currentUrl;
+    saveLastSearchUrl(currentUrl);
+    if (typeof window !== "undefined") {
+      const current = `${window.location.pathname}${window.location.search}`;
+      if (current !== currentUrl) {
+        window.history.replaceState(null, "", currentUrl);
+      }
+    }
+  }, [currentUrl]);
 
   const applyQuery = useCallback(
     (nextQuery: string) => {
-      lastSyncedUrlQueryRef.current = nextQuery;
       refine(nextQuery);
-      const nextUrl = buildSearchUrl(nextQuery);
-      saveLastSearchUrl(nextUrl);
-      if (typeof window !== "undefined") {
-        const current = `${window.location.pathname}${window.location.search}`;
-        if (current !== nextUrl) {
-          window.history.replaceState(null, "", nextUrl);
-        }
-      }
     },
     [refine]
   );
 
+  const clearFilters = useCallback(() => {
+    setIndexUiState((prev) => ({
+      ...prev,
+      refinementList: undefined,
+      page: 0,
+    }));
+  }, [setIndexUiState]);
+
+  const resetAll = useCallback(() => {
+    setIndexUiState((prev) => ({
+      ...prev,
+      query: "",
+      refinementList: undefined,
+      page: 0,
+    }));
+  }, [setIndexUiState]);
+
   return (
     <main
       className={`relative flex flex-col items-center min-h-dvh bg-white dark:bg-slate-950 transition-colors px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] ${
-        hasQuery ? "justify-start pt-4 sm:pt-6" : "justify-center py-12"
+        isSearching ? "justify-start pt-4 sm:pt-6" : "justify-center py-12"
       }`}
     >
-      {!hasQuery && (
+      {!isSearching && (
         <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-4 sm:top-5 sm:right-6">
           <SavedWordsLink />
         </div>
       )}
-      <div className="flex flex-col w-full max-w-2xl gap-5 sm:gap-6">
-        {hasQuery ? (
+      <div className="flex flex-col w-full max-w-2xl gap-4 sm:gap-5">
+        {isSearching ? (
           <header className="flex items-center justify-between gap-3">
             <button
               type="button"
-              onClick={() => applyQuery("")}
+              onClick={resetAll}
               className="inline-flex items-baseline gap-2 text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 -ml-2 py-1 cursor-pointer touch-manipulation"
             >
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
@@ -98,7 +163,7 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
           <header className="text-center">
             <button
               type="button"
-              onClick={() => applyQuery("")}
+              onClick={resetAll}
               className="inline-flex items-baseline justify-center gap-2 text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 py-1 cursor-pointer touch-manipulation"
             >
               <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
@@ -121,9 +186,12 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
           </header>
         )}
 
-        <SearchBox onQueryChange={applyQuery} />
+        <div className="flex flex-col gap-3">
+          <SearchBox onQueryChange={applyQuery} />
+          <FilterChips showTopics={isSearching} />
+        </div>
 
-        {!hasQuery ? (
+        {!isSearching ? (
           <div className="text-center space-y-4 pt-1">
             <p className="text-sm text-slate-500 dark:text-slate-400">
               Start typing to search the dictionary
@@ -146,7 +214,10 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
             </div>
           </div>
         ) : (
-          <SearchResults onClearSearch={() => applyQuery("")} />
+          <SearchResults
+            onClearSearch={() => applyQuery("")}
+            onClearFilters={clearFilters}
+          />
         )}
       </div>
     </main>
@@ -156,20 +227,26 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
 const HomeContent: React.FC = () => {
   const searchParams = useSearchParams();
   const urlQuery = readQueryFromSearchParams(searchParams);
+  const urlFilters = useMemo(
+    () => readFiltersFromSearchParams(searchParams),
+    [searchParams]
+  );
 
-  const initialUiState = useMemo(
-    () =>
-      urlQuery
-        ? {
-            [COLLECTION_NAME]: {
-              query: urlQuery,
-            },
-          }
-        : undefined,
+  const initialUiState = useMemo(() => {
+    const refinements = filtersToRefinementList(urlFilters);
+    const hasInitialFilters = Object.keys(refinements).length > 0;
+    if (!urlQuery && !hasInitialFilters) {
+      return undefined;
+    }
+    return {
+      [COLLECTION_NAME]: {
+        ...(urlQuery ? { query: urlQuery } : {}),
+        ...(hasInitialFilters ? { refinementList: refinements } : {}),
+      },
+    };
     // Intentionally captured only for initial mount; subsequent URL changes are synced in HomeLayout.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    []
-  );
+  }, []);
 
   return (
     <InstantSearch
@@ -178,7 +255,7 @@ const HomeContent: React.FC = () => {
       initialUiState={initialUiState}
     >
       <Configure hitsPerPage={10} />
-      <HomeLayout urlQuery={urlQuery} />
+      <HomeLayout urlQuery={urlQuery} urlFilters={urlFilters} />
     </InstantSearch>
   );
 };

@@ -2,12 +2,19 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { RelatedRootWords } from "../../components/RelatedRootWords";
 import { SavedWordsLink } from "../../components/SavedWordsLink";
 import { SaveWordButton } from "../../components/SaveWordButton";
 import {
   recordRecentLookup,
   snapshotFromWordEntry,
 } from "../../lib/learnerStore";
+import {
+  buildRootUrl,
+  isRtlRoot,
+  isSyriacRoot,
+  normalizeRootDisplay,
+} from "../../lib/roots";
 import { buildSearchUrl, getLastSearchUrl } from "../../lib/searchUrl";
 import { fetchWordById, getGlossList, WordEntry } from "../../lib/typesense";
 
@@ -145,17 +152,25 @@ export default function WordPage({
                   variant="pill"
                   snapshot={snapshotFromWordEntry(word)}
                 />
-                {word.roots?.map((root) => (
-                  <span
-                    key={root}
-                    dir="rtl"
-                    lang="syr"
-                    className="text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 font-syriac"
-                    title="Semitic root"
-                  >
-                    Root: {root}
-                  </span>
-                ))}
+                {word.roots?.map((root) => {
+                  const syriac = isSyriacRoot(root);
+                  const rtl = isRtlRoot(root);
+                  const displayRoot = normalizeRootDisplay(root) || root;
+                  return (
+                    <Link
+                      key={root}
+                      href={buildRootUrl(root)}
+                      dir={rtl ? "rtl" : "ltr"}
+                      lang={syriac ? "syr" : undefined}
+                      className={`inline-flex items-center min-h-[32px] text-xs px-2.5 py-1 rounded-full bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-200 hover:bg-amber-200 dark:hover:bg-amber-900/70 active:bg-amber-300 dark:active:bg-amber-800/70 focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-500 transition-colors touch-manipulation ${
+                        syriac ? "font-syriac" : ""
+                      }`}
+                      title={`Explore words from root ${displayRoot}`}
+                    >
+                      Root: {displayRoot}
+                    </Link>
+                  );
+                })}
                 {word.pos && (
                   <span className="text-xs font-medium uppercase tracking-wide px-2.5 py-1 rounded-full bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
                     {word.pos}
@@ -308,6 +323,9 @@ export default function WordPage({
               )}
             </section>
           ) : null}
+
+          {/* Related words sharing the same root */}
+          <RelatedRootWords roots={word.roots} currentWordId={word.id} />
 
           {/* Etymology */}
           {word.etymology_text && (
