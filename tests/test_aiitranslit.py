@@ -187,17 +187,16 @@ class TestPrefixesSpecialCasesAndPhrases(unittest.TestCase):
 class TestKnownBugsFromSpikeS3(unittest.TestCase):
     """Unambiguous bugs documented in docs/spikes/S3-aiitranslit-ipa-accuracy.md."""
 
-    @unittest.expectedFailure
     def test_loanword_beth_breve_below_should_map_to_v(self) -> None:
-        # U+0712 U+032E (ܒ̮) currently leaks combining breve below into output.
+        # U+0712 U+032E (ܒ̮) maps to loanword /v/.
         res = AIITranslit("ܡܘܿܠܕܘܿܒ̮ܵܐ")
         self.assertNotIn("\u032e", res["latin"])
         self.assertNotIn("\u032e", res["phonetic"])
+        self.assertEqual(res["latin"], "moldovā")
         self.assertEqual(res["phonetic"], "moldova")
 
-    @unittest.expectedFailure
     def test_garshuni_zain_tilde_below_should_map_to_zh(self) -> None:
-        # U+0719 U+0330 (ܙ̰) currently leaks combining tilde below into output.
+        # U+0719 U+0330 (ܙ̰) maps to Garshuni /ž/.
         res = AIITranslit("ܐܘܼܪܡܝܼܙ̰ܢܵܝܵܐ")
         self.assertNotIn("\u0330", res["latin"])
         self.assertIn("ž", res["latin"])
@@ -210,11 +209,12 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         self.assertNotIn("ṭ", res["phonetic"])
         self.assertEqual(res["phonetic"], "yashta")
 
-    @unittest.expectedFailure
     def test_enclitic_copula_should_not_leak_grave_i_in_latin(self) -> None:
-        # Lines 170-181 emit internal sentinel 'ì', stripped only from phonetic.
+        # Internal sentinel 'ì' is replaced with 'i' in latin and '-' in phonetic.
         res = AIITranslit("ܫܸܡܫܵܐ ܝܠܵܗ̇")
         self.assertNotIn("ì", res["latin"])
+        self.assertEqual(res["latin"], "šimšā ilāh")
+        self.assertEqual(res["phonetic"], "shimsha-lah")
 
     @unittest.expectedFailure
     def test_gemination_should_not_collapse_double_shin(self) -> None:
@@ -231,10 +231,13 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         # Line 437 deletes medial glottal stop after ē/ī/ā (Standard IPA: [xeːʔruːθɑː]).
         self.assertEqual(AIITranslit("ܚܹܐܪܘܼܬ݂ܵܐ")["latin"], "ḥēʾruṯā")
 
-    @unittest.expectedFailure
-    def test_demonstrative_hay_should_keep_initial_h(self) -> None:
-        # Line 159 maps `ܗ̇ܝ#` -> `aya#` (Standard IPA: [hɑjː]).
-        self.assertEqual(AIITranslit("ܗ̇ܝ")["latin"], "hay")
+    def test_demonstrative_aya_matches_kaikki_standard_ipa(self) -> None:
+        # Audited against Kaikki: ܗ̇ܝ is [ʔajaː] / [hɑjː], ܕܗ̇ܝ is [dəajaː]
+        # (romanization "d-aya"), and parallel ܗ̇ܘ is [ʔawaː] ("awa"). Changing
+        # line 159 to hay/haya worsens Standard CER, so aya is kept intentionally.
+        self.assertEqual(AIITranslit("ܗ̇ܝ")["latin"], "aya")
+        self.assertEqual(AIITranslit("ܕܗ̇ܝ")["latin"], "d-aya")
+        self.assertEqual(AIITranslit("ܗ̇ܘ")["latin"], "awa")
 
     @unittest.expectedFailure
     def test_initial_yudh_before_consonant_preserved(self) -> None:

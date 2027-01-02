@@ -132,7 +132,7 @@ def AIITranslit(aiiText):
     phoneticReplacementsKeysCapture = f"([{''.join(phoneticReplacements.keys())}])"
 
     glides = f"{ALAPH}{YUDH}{WAW}"
-    consonantsMinusGlides = f"{ttValues}čjžfḇṯḏḵḡ"
+    consonantsMinusGlides = f"{ttValues}čjžfvḇṯḏḵḡ"
     lettersCapture = f"([{glides}{consonantsMinusGlides}])"
     lettersNonCapture = f"(?:[{glides}{consonantsMinusGlides}])"
     consonantsWawYudhCapture = f"([{WAW}{YUDH}{consonantsMinusGlides}])"
@@ -279,6 +279,7 @@ def AIITranslit(aiiText):
     text = re.sub(pattern, repl, text)
 
     # text.replaceAll(`ܟ${COMBINING_TILDE_BELOW}`, 'č')
+    text = text.replace(f"ܙ{COMBINING_TILDE_BELOW}", 'ž')
     text = text.replace(f"ܟ{COMBINING_TILDE_BELOW}", 'č')
     text = text.replace(f"ܓ{COMBINING_TILDE_BELOW}", 'j')
     text = text.replace(f"ܫ{COMBINING_TILDE_BELOW}", 'ž')
@@ -288,6 +289,7 @@ def AIITranslit(aiiText):
     text = text.replace(f"ܫ{COMBINING_TILDE_ABOVE}", 'ž')
 
     text = text.replace(f"ܦ{COMBINING_BREVE_BELOW}", 'f')
+    text = text.replace(f"ܒ{COMBINING_BREVE_BELOW}", 'v')
 
     text = text.replace(f"ܦ{QUSHSHAYA}", 'p')
     text = text.replace(f"ܒ{QUSHSHAYA}", 'b')
@@ -473,8 +475,9 @@ def AIITranslit(aiiText):
     # We keep a separate copy for phonetic transformations
     phoneticText = text
 
-    # remove all # from the final "latin" form
+    # remove all # and internal enclitic copula sentinel ì from the final "latin" form
     text = text.replace('#', '')
+    text = text.replace('ì', 'i')
 
     # -----------------------------------------
     # 4. Additional phonetic transformations
