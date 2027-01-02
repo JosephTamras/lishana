@@ -3,6 +3,7 @@
 import React, { Suspense, useCallback, useEffect, useMemo, useRef } from "react";
 import { useSearchParams } from "next/navigation";
 import { Configure, InstantSearch, useInstantSearch, useSearchBox } from "react-instantsearch";
+import { SavedWordsLink } from "./components/SavedWordsLink";
 import { SearchBox } from "./components/SearchBox";
 import { SearchResults } from "./components/SearchResults";
 import {
@@ -63,35 +64,62 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery }) => {
 
   return (
     <main
-      className={`flex flex-col items-center min-h-dvh bg-white dark:bg-slate-950 transition-colors px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] ${
-        hasQuery ? "justify-start pt-6 sm:pt-10" : "justify-center py-12"
+      className={`relative flex flex-col items-center min-h-dvh bg-white dark:bg-slate-950 transition-colors px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] ${
+        hasQuery ? "justify-start pt-4 sm:pt-6" : "justify-center py-12"
       }`}
     >
+      {!hasQuery && (
+        <div className="absolute top-[max(0.75rem,env(safe-area-inset-top))] right-4 sm:top-5 sm:right-6">
+          <SavedWordsLink />
+        </div>
+      )}
       <div className="flex flex-col w-full max-w-2xl gap-5 sm:gap-6">
-        <header className="text-center">
-          <button
-            type="button"
-            onClick={() => applyQuery("")}
-            className="inline-flex items-baseline justify-center gap-2 text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 py-1 cursor-pointer touch-manipulation"
-          >
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
-              Lishana{" "}
-              <span
-                dir="rtl"
-                lang="syr"
-                className="font-syriac font-semibold text-blue-700 dark:text-blue-400"
-              >
-                ܠܫܢܐ
+        {hasQuery ? (
+          <header className="flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => applyQuery("")}
+              className="inline-flex items-baseline gap-2 text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 -ml-2 py-1 cursor-pointer touch-manipulation"
+            >
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Lishana{" "}
+                <span
+                  dir="rtl"
+                  lang="syr"
+                  className="font-syriac font-semibold text-blue-700 dark:text-blue-400"
+                >
+                  ܠܫܢܐ
+                </span>
+              </h1>
+            </button>
+            <SavedWordsLink />
+          </header>
+        ) : (
+          <header className="text-center">
+            <button
+              type="button"
+              onClick={() => applyQuery("")}
+              className="inline-flex items-baseline justify-center gap-2 text-slate-900 dark:text-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 rounded-lg px-2 py-1 cursor-pointer touch-manipulation"
+            >
+              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight">
+                Lishana{" "}
+                <span
+                  dir="rtl"
+                  lang="syr"
+                  className="font-syriac font-semibold text-blue-700 dark:text-blue-400"
+                >
+                  ܠܫܢܐ
+                </span>
+              </h1>
+            </button>
+            <p className="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-400">
+              Assyrian-English dictionary — search by English, phonetic spelling, or{" "}
+              <span dir="rtl" lang="syr" className="font-syriac">
+                ܣܘܪܝܬ
               </span>
-            </h1>
-          </button>
-          <p className="mt-1.5 text-sm sm:text-base text-slate-600 dark:text-slate-400">
-            Assyrian-English dictionary — search by English, phonetic spelling, or{" "}
-            <span dir="rtl" lang="syr" className="font-syriac">
-              ܣܘܪܝܬ
-            </span>
-          </p>
-        </header>
+            </p>
+          </header>
+        )}
 
         <SearchBox onQueryChange={applyQuery} />
 
