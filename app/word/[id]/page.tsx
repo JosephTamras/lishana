@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { ParadigmTables } from "../../components/ParadigmTables";
 import { RelatedRootWords } from "../../components/RelatedRootWords";
 import { SavedWordsLink } from "../../components/SavedWordsLink";
 import { SaveWordButton } from "../../components/SaveWordButton";
@@ -339,45 +340,8 @@ export default function WordPage({
             </section>
           )}
 
-          {/* Related Forms */}
-          {word.forms && word.forms.length > 0 && (
-            <section>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-slate-50 mb-3">
-                Related Forms
-              </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm sm:text-base">
-                {word.forms.map((form, index) => (
-                  <div
-                    key={index}
-                    className="p-3 bg-white dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700"
-                  >
-                    <p
-                      dir="rtl"
-                      lang="syr"
-                      className="font-semibold text-lg text-slate-900 dark:text-slate-50 font-syriac break-words"
-                    >
-                      {form.form}
-                    </p>
-                    {form.phonetic && (
-                      <p className="text-sm text-slate-600 dark:text-slate-400 break-words">
-                        {form.phonetic}
-                      </p>
-                    )}
-                    {form.roman && form.roman !== form.phonetic && (
-                      <p className="text-xs italic text-slate-500 dark:text-slate-400 break-words">
-                        {form.roman}
-                      </p>
-                    )}
-                    {form.tags && form.tags.length > 0 && (
-                      <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                        {form.tags.join(", ")}
-                      </p>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
+          {/* Forms & Paradigm Tables */}
+          <ParadigmTables word={word} />
 
           {/* Raw Data */}
           <details className="text-xs sm:text-sm">
