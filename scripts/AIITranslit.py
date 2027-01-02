@@ -360,7 +360,11 @@ def AIITranslit(aiiText):
     text = re.sub(pattern, '', text)
 
     # doubling consonants
-    pattern = f"([{ZLAMA_HORIZONTAL}{PTHAHA}]){lettersCapture}{diacriticVowelsCapture}"
+    # Also match o/u/⚹ (WAW+RWAHA, WAW+HBASA, YUDH+HBASA replaced above).
+    # Pre-vowel u-doubling (e.g. ܚܘܼܒܵܐ vs ܫܘܼܩܵܐ) is intentionally omitted:
+    # Syriac ܘܼ is ambiguous (/u/ vs /uː/) and unconditional u-doubling
+    # regresses Standard CER (4.95% -> 5.42%, -121 exact matches).
+    pattern = f"([{ZLAMA_HORIZONTAL}{PTHAHA}]){lettersCapture}([{diacriticVowels}ou⚹])"
     repl = r"\1\2\2\3"
     text = re.sub(pattern, repl, text)
 
@@ -460,9 +464,9 @@ def AIITranslit(aiiText):
     repl = r"u\1"
     text = re.sub(pattern, repl, text)
 
-    # remove consecutive duplicate characters for certain set
-    # ([ʿʾāšyḥhčžj])\1+ => \1
-    pattern = r"([ʿʾāšyḥhčžj])\1+"
+    # remove consecutive duplicate characters only for non-geminating glottal/pharyngeal/long vowel
+    # (preserving real geminates such as šš, yy, ḥḥ, hh, čč, žž, jj)
+    pattern = r"([ʿʾā])\1+"
     repl = r"\1"
     text = re.sub(pattern, repl, text)
 

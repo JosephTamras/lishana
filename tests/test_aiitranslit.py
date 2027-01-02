@@ -142,7 +142,8 @@ class TestGarshuniAndDiacritics(unittest.TestCase):
 
     def test_tatweel_and_seyame_stripped(self) -> None:
         self.assertEqual(AIITranslit("ܟܲܠـܒܵܐ")["latin"], "kalbā")
-        self.assertEqual(AIITranslit("ܒܹܝܬ݂ ܡܲܝ̈ܵܐ")["latin"], "bēṯ mayā")
+        # Preserves geminate yy in Standard [beːθ‿majjɑː] (fixed by narrowing L463).
+        self.assertEqual(AIITranslit("ܒܹܝܬ݂ ܡܲܝ̈ܵܐ")["latin"], "bēṯ mayyā")
 
     def test_punctuation_transposition(self) -> None:
         res = AIITranslit("ܫܠܵܡܵܐ؟")
@@ -215,15 +216,17 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         self.assertEqual(res["latin"], "šimšā ilāh")
         self.assertEqual(res["phonetic"], "shimsha-lah")
 
-    @unittest.expectedFailure
     def test_gemination_should_not_collapse_double_shin(self) -> None:
-        # Line 463 collapses doubled šš -> š (Standard IPA: [xaʃʃɑː]).
+        # L463 no longer collapses genuine geminates (šš, yy, ḥḥ, hh, čč, žž, jj).
         self.assertEqual(AIITranslit("ܚܲܫܵܐ")["latin"], "ḥaššā")
+        self.assertEqual(AIITranslit("ܕܲܝܵܢܵܐ")["latin"], "dayyānā")
+        self.assertEqual(AIITranslit("ܒܲܗܘܼܪܵܐ")["latin"], "bahhurā")
 
-    @unittest.expectedFailure
     def test_gemination_before_o_should_fire(self) -> None:
-        # Line 325 rewrites WAW+RWAHA -> 'o' before line 361's doubling regex.
+        # L361 now matches o/u/⚹ (replaced before L361 from WAW+RWAHA, WAW+HBASA, YUDH+HBASA).
         self.assertEqual(AIITranslit("ܣܲܠܘܿܦܝܼܬ݂ܵܐ")["latin"], "sallopīṯā")
+        self.assertEqual(AIITranslit("ܦܲܛܝܼܚܵܐ")["latin"], "paṭṭīḥā")
+        self.assertEqual(AIITranslit("ܚܸܛܝܼܬ݂ܵܐ")["latin"], "ḥiṭṭīṯā")
 
     @unittest.expectedFailure
     def test_medial_alaph_after_e_should_be_preserved(self) -> None:
