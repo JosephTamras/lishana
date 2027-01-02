@@ -55,7 +55,7 @@ class TestCoreConsonantsAndVowels(unittest.TestCase):
     def test_zlama_angular_e_and_word_final_eh(self) -> None:
         res = AIITranslit("ܩܵܕ݂ܹܡ")
         self.assertEqual(res["latin"], "qāḏēm")
-        self.assertEqual(res["phonetic"], "qadem")
+        self.assertEqual(res["phonetic"], "qadhem")
         # Word-final ē -> eh in phonetic mode
         self.assertEqual(AIITranslit("ܙܹܠ݇ܝ")["latin"], "zē")
         self.assertEqual(AIITranslit("ܙܹܠ݇ܝ")["phonetic"], "zeh")
@@ -71,7 +71,7 @@ class TestCoreConsonantsAndVowels(unittest.TestCase):
     def test_emphatic_s_mapped_in_phonetic(self) -> None:
         res = AIITranslit("ܚܒ݂ܵܨܵܐ")
         self.assertEqual(res["latin"], "ḥḇāṣā")
-        self.assertEqual(res["phonetic"], "khvasa")
+        self.assertEqual(res["phonetic"], "khwasa")
 
 
 class TestBegadkepatAndGemination(unittest.TestCase):
@@ -98,11 +98,11 @@ class TestBegadkepatAndGemination(unittest.TestCase):
         self.assertEqual(res["latin"], "ʿrutā")
         self.assertEqual(res["phonetic"], "`ruta")
 
-    def test_intervocalic_b_rukkakha_current_behavior(self) -> None:
-        # Current behavior: latin preserves ḇ, phonetic emits v (Urmian).
+    def test_intervocalic_b_rukkakha_standard_phonetic_w(self) -> None:
+        # Standard Assyrian: latin preserves ḇ, phonetic emits w (consistent with L452).
         res = AIITranslit("ܟܲܠܵܒ݂ܵܐ")
         self.assertEqual(res["latin"], "kallāḇā")
-        self.assertEqual(res["phonetic"], "kallava")
+        self.assertEqual(res["phonetic"], "kallawa")
 
     def test_qushshaya_hard_stops(self) -> None:
         # Vowel followed by QUSHSHAYA is reordered by fixes before consonant mapping.
@@ -202,9 +202,8 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         self.assertIn("ž", res["latin"])
         self.assertIn("zh", res["phonetic"])
 
-    @unittest.expectedFailure
     def test_emphatic_t_should_be_mapped_in_phonetic(self) -> None:
-        # Line 115 comments out `'ṭ': 't'` while line 116 maps `'ṣ': 's'`.
+        # 'ṭ': 't' matches 'ṣ': 's' for consistent ASCII-friendly phonetic output.
         res = AIITranslit("ܝܲܫܛܵܐ")
         self.assertNotIn("ṭ", res["phonetic"])
         self.assertEqual(res["phonetic"], "yashta")

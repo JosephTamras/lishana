@@ -112,14 +112,14 @@ def AIITranslit(aiiText):
     ttNextKeysCapture = f"([{''.join(ttNext.keys())}])"
 
     phoneticReplacements = {
-        # 'ṭ': 't',
+        'ṭ': 't',
         'ṣ': 's',
         'š': 'sh',
         'ḥ': 'kh',
         'ž': 'zh',
-        'ḇ': 'v',
+        'ḇ': 'w',
         'ṯ': 'th',
-        'ḏ': 'd',
+        'ḏ': 'dh',
         'ḵ': 'kh',
         'ḡ': 'gh',
         'ē': 'e',  # 'eh' sound
