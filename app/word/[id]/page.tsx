@@ -3,6 +3,12 @@
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { RelatedRootWords } from "../../components/RelatedRootWords";
+import { SavedWordsLink } from "../../components/SavedWordsLink";
+import { SaveWordButton } from "../../components/SaveWordButton";
+import {
+  recordRecentLookup,
+  snapshotFromWordEntry,
+} from "../../lib/learnerStore";
 import {
   buildRootUrl,
   isRtlRoot,
@@ -37,6 +43,9 @@ export default function WordPage({
     fetchWordById(id)
       .then((entry) => {
         if (active) {
+          if (entry) {
+            recordRecentLookup(snapshotFromWordEntry(entry));
+          }
           setResult({ id, word: entry });
         }
       })
@@ -89,10 +98,10 @@ export default function WordPage({
   return (
     <div className="min-h-dvh bg-white dark:bg-slate-950 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <nav className="sticky top-0 z-10 bg-white/90 dark:bg-slate-950/90 backdrop-blur border-b border-slate-100 dark:border-slate-800 px-4">
-        <div className="max-w-2xl mx-auto py-1.5 flex items-center justify-between">
+        <div className="max-w-2xl mx-auto py-1.5 flex items-center justify-between gap-2">
           <Link
             href={backHref}
-            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5 text-sm sm:text-base min-h-[44px] px-2 -ml-2 active:bg-slate-100 dark:active:bg-slate-800 rounded-lg transition-colors touch-manipulation"
+            className="text-blue-600 dark:text-blue-400 hover:underline inline-flex items-center gap-1.5 text-sm sm:text-base min-h-[44px] px-2 -ml-2 active:bg-slate-100 dark:active:bg-slate-800 rounded-lg transition-colors touch-manipulation whitespace-nowrap"
           >
             <svg
               className="w-4 h-4 flex-shrink-0"
@@ -110,16 +119,19 @@ export default function WordPage({
             </svg>
             Back to search
           </Link>
-          <Link
-            href="/"
-            className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 inline-flex items-center gap-1 min-h-[44px] px-2 -mr-2 rounded-lg transition-colors touch-manipulation"
-            aria-label="Lishana home"
-          >
-            <span>Lishana</span>
-            <span dir="rtl" lang="syr" className="font-syriac">
-              ܠܫܢܐ
-            </span>
-          </Link>
+          <div className="flex items-center gap-1 sm:gap-2">
+            <SavedWordsLink className="border-transparent bg-transparent dark:bg-transparent px-2.5" />
+            <Link
+              href="/"
+              className="text-sm font-semibold text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 inline-flex items-center gap-1 min-h-[44px] px-2 -mr-2 rounded-lg transition-colors touch-manipulation whitespace-nowrap"
+              aria-label="Lishana home"
+            >
+              <span className="hidden sm:inline">Lishana</span>
+              <span dir="rtl" lang="syr" className="font-syriac">
+                ܠܫܢܐ
+              </span>
+            </Link>
+          </div>
         </div>
       </nav>
 
@@ -127,7 +139,7 @@ export default function WordPage({
         <article className="bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 p-5 sm:p-6 space-y-6">
           {/* Header */}
           <header>
-            <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
+            <div className="flex flex-wrap items-start justify-between gap-3 mb-2">
               <h1
                 dir="rtl"
                 lang="syr"
@@ -136,6 +148,10 @@ export default function WordPage({
                 {headword}
               </h1>
               <div className="flex flex-wrap items-center gap-1.5">
+                <SaveWordButton
+                  variant="pill"
+                  snapshot={snapshotFromWordEntry(word)}
+                />
                 {word.roots?.map((root) => {
                   const syriac = isSyriacRoot(root);
                   const rtl = isRtlRoot(root);
