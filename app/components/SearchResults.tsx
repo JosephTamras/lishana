@@ -2,23 +2,32 @@
 
 import React from "react";
 import { useInfiniteHits, useInstantSearch } from "react-instantsearch";
+import {
+  hasActiveFilters,
+  refinementListToFilters,
+} from "../lib/searchUrl";
 import { HitComponent } from "./HitComponent";
 
 interface SearchResultsProps {
   onClearSearch: () => void;
+  onClearFilters: () => void;
 }
 
 export const SearchResults: React.FC<SearchResultsProps> = ({
   onClearSearch,
+  onClearFilters,
 }) => {
   const { items, isLastPage, showMore, results } = useInfiniteHits();
   const { indexUiState, status } = useInstantSearch();
   const query = (indexUiState.query || "").trim();
+  const hasFilters = hasActiveFilters(
+    refinementListToFilters(indexUiState.refinementList)
+  );
   const isBusy = status === "loading" || status === "stalled";
   const nbHits = typeof results?.nbHits === "number" ? results.nbHits : items.length;
   const remaining = Math.max(0, nbHits - items.length);
 
-  if (!query) {
+  if (!query && !hasFilters) {
     return null;
   }
 
@@ -36,22 +45,45 @@ export const SearchResults: React.FC<SearchResultsProps> = ({
     return (
       <div className="bg-slate-50 dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 px-5 py-10 text-center space-y-3">
         <p className="text-base font-medium text-slate-900 dark:text-slate-100">
-          No entries found for &ldquo;{query}&rdquo;
+          {query && hasFilters
+            ? `No entries found for “${query}” with the selected filters`
+            : query
+              ? `No entries found for “${query}”`
+              : "No entries match the selected filters"}
         </p>
         <p className="text-sm text-slate-600 dark:text-slate-400">
-          Try a simpler English word, a phonetic spelling (like{" "}
-          <span className="font-medium text-slate-800 dark:text-slate-200">
-            shlama
-          </span>
-          ), or unvocalized Syriac.
+          {hasFilters ? (
+            "Try removing a part of speech or topic filter to see more results."
+          ) : (
+            <>
+              Try a simpler English word, a phonetic spelling (like{" "}
+              <span className="font-medium text-slate-800 dark:text-slate-200">
+                shlama
+              </span>
+              ), or unvocalized Syriac.
+            </>
+          )}
         </p>
-        <button
-          type="button"
-          onClick={onClearSearch}
-          className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium text-slate-900 dark:text-slate-100 transition-colors touch-manipulation cursor-pointer"
-        >
-          Clear search
-        </button>
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={onClearFilters}
+              className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-lg bg-blue-600 hover:bg-blue-700 text-sm font-medium text-white transition-colors touch-manipulation cursor-pointer"
+            >
+              Clear filters
+            </button>
+          )}
+          {query && (
+            <button
+              type="button"
+              onClick={onClearSearch}
+              className="inline-flex items-center justify-center px-4 py-2 min-h-[44px] rounded-lg bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-sm font-medium text-slate-900 dark:text-slate-100 transition-colors touch-manipulation cursor-pointer"
+            >
+              Clear search
+            </button>
+          )}
+        </div>
       </div>
     );
   }
