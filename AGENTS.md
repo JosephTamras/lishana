@@ -50,6 +50,13 @@ npx playwright test --reporter=list
 ```
 Note: Playwright tests require `NEXT_PUBLIC_TYPESENSE_URL`, `NEXT_PUBLIC_TYPESENSE_API_KEY` (search-only key scoped to `assyrian_dictionary`), and `NEXT_PUBLIC_TYPESENSE_COLLECTION_NAME`.
 
+## 4. Always-On Bot Operations
+`scripts/lishana_bot.py` runs via local `cron` alongside `scripts/scheduled_dictionary_refresh.py` and `scripts/scheduled_uat.py`:
+- **Worker (`0 */4 * * *`):** picks up at most 1 `autonomy:auto` + `status:ready` issue (excluding `type:uat` digests) in an isolated worktree (`../lishana-worktrees/issue-<N>`), runs `agy --mode auto --print=...`, and opens a PR linked with `Closes #N` (cap: `2` open PRs; **never** auto-merges).
+- **Weekly PM Digest (`0 9 * * 1`):** posts one idempotent digest issue per ISO week labeled `type:uat`, `documentation`.
+- **Inspect:** `python3 scripts/lishana_bot.py --mode status` (see `.agents/skills/lishana-pm/SKILL.md`).
+- **Monitor remotely:** `agy agentview` or `agy remote-control status` (`https://antigravity.google.com`).
+
 <!-- BEGIN:nextjs-agent-rules -->
 
 ## This is NOT the Next.js you know
