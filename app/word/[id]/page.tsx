@@ -2,6 +2,7 @@
 
 import React, { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
+import { AttributionFooter } from "../../components/AttributionFooter";
 import { DialectPronunciation } from "../../components/DialectPronunciation";
 import { ParadigmTables } from "../../components/ParadigmTables";
 import { RelatedRootWords } from "../../components/RelatedRootWords";
@@ -322,6 +323,8 @@ export default function WordPage({
               {JSON.stringify(word, null, 2)}
             </pre>
           </details>
+
+          <AttributionFooter variant="compact" />
         </article>
       </div>
     </div>

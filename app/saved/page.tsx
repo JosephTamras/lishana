@@ -3,6 +3,7 @@
 import Link from "next/link";
 import React, { Suspense, useState, useSyncExternalStore } from "react";
 import { useSearchParams } from "next/navigation";
+import { AttributionFooter } from "../components/AttributionFooter";
 import { FlashcardReview } from "../components/FlashcardReview";
 import { SavedDataControls } from "../components/SavedDataControls";
 import { SaveWordButton } from "../components/SaveWordButton";
@@ -56,7 +57,7 @@ function SavedPageContent() {
   ];
 
   return (
-    <div className="min-h-dvh bg-white dark:bg-slate-950 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
+    <div className="min-h-dvh flex flex-col bg-white dark:bg-slate-950 pb-[max(2.5rem,env(safe-area-inset-bottom))]">
       <nav className="sticky top-0 z-10 bg-white/90 dark:bg-slate-950/90 backdrop-blur border-b border-slate-100 dark:border-slate-800 px-4">
         <div className="max-w-2xl mx-auto py-1.5 flex items-center justify-between gap-2">
           <Link
@@ -380,6 +381,7 @@ function SavedPageContent() {
           </>
         )}
       </main>
+      <AttributionFooter className="w-full max-w-2xl mx-auto px-4 mt-auto pt-8" />
     </div>
   );
 }
