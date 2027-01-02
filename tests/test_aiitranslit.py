@@ -228,10 +228,11 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         self.assertEqual(AIITranslit("ܦܲܛܝܼܚܵܐ")["latin"], "paṭṭīḥā")
         self.assertEqual(AIITranslit("ܚܸܛܝܼܬ݂ܵܐ")["latin"], "ḥiṭṭīṯā")
 
-    @unittest.expectedFailure
     def test_medial_alaph_after_e_should_be_preserved(self) -> None:
-        # Line 437 deletes medial glottal stop after ē/ī/ā (Standard IPA: [xeːʔruːθɑː]).
+        # L437 now strips silent mater lectionis ʾ only after ī/ā, preserving phonemic [eːʔ].
         self.assertEqual(AIITranslit("ܚܹܐܪܘܼܬ݂ܵܐ")["latin"], "ḥēʾruṯā")
+        self.assertEqual(AIITranslit("ܟܹܐܦܵܐ")["latin"], "kēʾpā")
+        self.assertEqual(AIITranslit("ܕܵܐܟ݂ܝܼ")["latin"], "dāḵī")
 
     def test_demonstrative_aya_matches_kaikki_standard_ipa(self) -> None:
         # Audited against Kaikki: ܗ̇ܝ is [ʔajaː] / [hɑjː], ܕܗ̇ܝ is [dəajaː]
@@ -241,10 +242,10 @@ class TestKnownBugsFromSpikeS3(unittest.TestCase):
         self.assertEqual(AIITranslit("ܕܗ̇ܝ")["latin"], "d-aya")
         self.assertEqual(AIITranslit("ܗ̇ܘ")["latin"], "awa")
 
-    @unittest.expectedFailure
     def test_initial_yudh_before_consonant_preserved(self) -> None:
-        # Line 411 strips word-initial ܝ before consonants (Standard IPA: [jəhuːðaːjaː]).
+        # Initial ܝ before consonants is preserved (8/10 Kaikki entries are [jə...]).
         self.assertEqual(AIITranslit("ܝܗܘܼܕ݂ܵܝܵܐ")["latin"], "yhuḏāyā")
+        self.assertEqual(AIITranslit("ܝܕ݂ܵܥܬܵܐ")["latin"], "yḏāʿtā")
 
 
 if __name__ == "__main__":

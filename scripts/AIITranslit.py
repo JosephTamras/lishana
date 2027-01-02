@@ -414,9 +414,9 @@ def AIITranslit(aiiText):
     text = text.replace(f"#{ALAPH}{ZLAMA_ANGULAR}{YUDH}", "#ē")
     text = text.replace(f"#{ALAPH}{YUDH}", "#ī")
 
-    pattern = f"#{YUDH}{lettersCapture}"
-    repl = "#\\1"
-    text = re.sub(pattern, repl, text)
+    # Note: word-initial ܝ before consonants is preserved (audited against Kaikki:
+    # 8/10 affected entries are nouns/adjectives pronounced [jə...], e.g. ܝܗܘܼܕ݂ܵܝܵܐ -> yhuḏāyā,
+    # ܝܕ݂ܵܥܬܵܐ -> yḏāʿtā, ܝܠܝܼܕ݂ܵܐ -> ylīḏā; only 2 are ܝܒ݂ܝܼܫ- verbs [wiːš-]).
 
     text = text.replace(f"{PTHAHA}{ALAPH}#", "a#")
     text = text.replace(f"{ZLAMA_ANGULAR}{ALAPH}#", "ē#")
@@ -439,8 +439,11 @@ def AIITranslit(aiiText):
 
     text = re.sub(ttNextKeysCapture, _ttNext_replace, text)
 
-    # ([ēīā])GLOTTAL_STOP([lettersCapture]) => $1$2
-    pattern = f"([ēīā]){GLOTTAL_STOP}{lettersCapture}"
+    # ([īā])GLOTTAL_STOP([lettersCapture]) => $1$2
+    # Preserve medial ʾ after ē (58 wins / 20 losses on Standard Kaikki IPA, e.g.
+    # ܚܹܐܪܘܼܬ݂ܵܐ -> ḥēʾruṯā, ܟܹܐܦܵܐ -> kēʾpā, ܥܹܐܕ݂ܵܐ -> ʿēʾḏā), while still stripping
+    # silent mater lectionis ܐ after ā/ī (e.g. ܕܵܐܟ݂ܝܼ -> dāḵī, ܥܝܼܪܵܐܩ -> ʿīrāq).
+    pattern = f"([īā]){GLOTTAL_STOP}{lettersCapture}"
     repl = r"\1\2"
     text = re.sub(pattern, repl, text)
 
