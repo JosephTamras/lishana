@@ -8,6 +8,7 @@ import {
   useInstantSearch,
   useSearchBox,
 } from "react-instantsearch";
+import { AttributionFooter } from "./components/AttributionFooter";
 import { FilterChips } from "./components/FilterChips";
 import { SavedWordsLink } from "./components/SavedWordsLink";
 import { SearchBox } from "./components/SearchBox";
@@ -128,9 +129,11 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery, urlFilters }) => {
   }, [setIndexUiState]);
 
   return (
-    <main
-      className={`relative flex flex-col items-center min-h-dvh bg-white dark:bg-slate-950 transition-colors px-4 pb-[max(2.5rem,env(safe-area-inset-bottom))] ${
-        isSearching ? "justify-start pt-4 sm:pt-6" : "justify-center py-12"
+    <div
+      className={`relative min-h-dvh bg-white dark:bg-slate-950 transition-colors px-4 ${
+        isSearching
+          ? "flex flex-col items-center justify-start pt-4 sm:pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))]"
+          : "grid grid-rows-[minmax(3.5rem,1fr)_auto_minmax(0,1fr)] justify-items-center"
       }`}
     >
       {!isSearching && (
@@ -138,7 +141,11 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery, urlFilters }) => {
           <SavedWordsLink />
         </div>
       )}
-      <div className="flex flex-col w-full max-w-2xl gap-4 sm:gap-5">
+      <main
+        className={`flex flex-col w-full max-w-2xl gap-4 sm:gap-5 ${
+          isSearching ? "" : "row-start-2 py-6"
+        }`}
+      >
         {isSearching ? (
           <header className="flex items-center justify-between gap-3">
             <button
@@ -219,8 +226,15 @@ const HomeLayout: React.FC<HomeLayoutProps> = ({ urlQuery, urlFilters }) => {
             onClearFilters={clearFilters}
           />
         )}
-      </div>
-    </main>
+      </main>
+      <AttributionFooter
+        className={`w-full max-w-2xl ${
+          isSearching
+            ? "mt-auto pt-8"
+            : "row-start-3 self-end pt-6 pb-[max(1rem,env(safe-area-inset-bottom))]"
+        }`}
+      />
+    </div>
   );
 };
 
